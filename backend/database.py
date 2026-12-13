@@ -6,9 +6,14 @@ local demo runs if MySQL isn't configured, so the app can still boot;
 set DATABASE_URL to your MySQL DSN for the real deployment.
 """
 import os
+from pathlib import Path
+from dotenv import load_dotenv
 from sqlalchemy import create_engine
-from sqlalchemy.ext.declarative import declarative_base
-from sqlalchemy.orm import sessionmaker
+from sqlalchemy.orm import declarative_base, sessionmaker
+
+_BACKEND_DIR = Path(__file__).resolve().parent
+load_dotenv(_BACKEND_DIR / ".env")
+load_dotenv(_BACKEND_DIR.parent / ".env")
 
 DATABASE_URL = os.getenv(
     "DATABASE_URL",

@@ -16,14 +16,23 @@ def list_intervention_windows(db: Session = Depends(get_db), user=Depends(get_cu
         iw = (
             db.query(models.InterventionWindow)
             .filter(models.InterventionWindow.asset_id == a.id)
-            .order_by(models.InterventionWindow.created_at.desc())
+            .order_by(models.InterventionWindow.created_at.desc(), models.InterventionWindow.id.desc())
             .first()
         )
         if not iw:
             continue
+        pred = (
+            db.query(models.Prediction)
+            .filter(models.Prediction.asset_id == a.id)
+            .order_by(models.Prediction.created_at.desc(), models.Prediction.id.desc())
+            .first()
+        )
         out.append({
             "machine_id": a.machine_id,
             "name": a.name,
+            "risk_level": pred.risk_level if pred else "MEDIUM",
+            "health_score": pred.health_score if pred else None,
+            "critical_time_hours": pred.critical_time_hours if pred else None,
             "window_start_hours": iw.window_start_hours,
             "window_end_hours": iw.window_end_hours,
             "confidence": iw.confidence,
@@ -31,6 +40,5 @@ def list_intervention_windows(db: Session = Depends(get_db), user=Depends(get_cu
             "recommendation": iw.recommendation,
             "updated_at": iw.created_at.isoformat(),
         })
-    # Sort by urgency: soonest window first
     out.sort(key=lambda x: (x["window_start_hours"] is None, x["window_start_hours"]))
     return out

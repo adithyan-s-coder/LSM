@@ -1,5 +1,5 @@
 import random
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
@@ -12,9 +12,9 @@ from analysis_pipeline import run_full_analysis
 
 router = APIRouter(prefix="/api/simulation", tags=["simulation"])
 
-# Per-hour drift applied for each scenario (base values, scaled by severity)
 SCENARIOS = {
-    "Healthy Machine": {"temp_drift": 0.0, "vib_drift": 0.0, "cur_drift": 0.0, "noise": 0.3},
+    "Healthy": {"temp_drift": -0.05, "vib_drift": -0.02, "cur_drift": -0.01, "noise": 0.25},
+    "Healthy Machine": {"temp_drift": -0.05, "vib_drift": -0.02, "cur_drift": -0.01, "noise": 0.25},
     "Temporary Anomaly": {"temp_drift": 0.0, "vib_drift": 0.0, "cur_drift": 0.0, "noise": 0.3, "spike": True},
     "Gradual Deterioration": {"temp_drift": 0.35, "vib_drift": 0.15, "cur_drift": 0.05, "noise": 0.4},
     "Rapid Deterioration": {"temp_drift": 0.9, "vib_drift": 0.35, "cur_drift": 0.12, "noise": 0.5},
@@ -33,8 +33,10 @@ def run_simulation(payload: SimulationRequest, db: Session = Depends(get_db), us
     if payload.scenario not in SCENARIOS:
         raise HTTPException(status_code=400, detail=f"Unknown scenario. Choose from: {list(SCENARIOS.keys())}")
 
-    # Capture "before" snapshot
-    before = run_full_analysis(db, asset)
+    if payload.duration_hours < 1 or payload.duration_hours > 500:
+        raise HTTPException(status_code=400, detail="duration_hours must be between 1 and 500")
+
+    before = run_full_analysis(db, asset, persist=False)
 
     cfg = SCENARIOS[payload.scenario]
     mult = SEVERITY_MULTIPLIER.get(payload.severity, 1.0)
@@ -50,25 +52,26 @@ def run_simulation(payload: SimulationRequest, db: Session = Depends(get_db), us
     start_cur = last.current_amp if last else 9.0
     start_load = last.load_pct if last else 60.0
     start_hours = last.operating_hours if last else asset.operating_hours or 1000.0
-    start_ts = (last.timestamp if last else datetime.utcnow()) + timedelta(hours=1)
+    now_naive = datetime.now(timezone.utc).replace(tzinfo=None)
+    start_ts = (last.timestamp if last else now_naive) + timedelta(hours=1)
 
     new_readings = []
     for h in range(payload.duration_hours):
         temp = start_temp + cfg["temp_drift"] * mult * h + random.gauss(0, cfg["noise"])
         vib = start_vib + cfg["vib_drift"] * mult * h + random.gauss(0, cfg["noise"] * 0.3)
         cur = start_cur + cfg["cur_drift"] * mult * h + random.gauss(0, cfg["noise"] * 0.2)
-        load = max(10, min(100, start_load + random.gauss(0, 3)))
+        load = max(10.0, min(100.0, start_load + random.gauss(0, 3)))
 
-        if cfg.get("spike") and h in (payload.duration_hours // 3, payload.duration_hours // 2):
-            vib += 4.0
-            temp += 6.0
+        if cfg.get("spike") and h in (max(0, payload.duration_hours // 3), max(0, payload.duration_hours // 2)):
+            vib += 4.0 * mult
+            temp += 6.0 * mult
 
         reading = models.SensorReading(
             asset_id=asset.id,
             timestamp=start_ts + timedelta(hours=h),
-            temperature=round(max(20, temp), 2),
-            vibration=round(max(0, vib), 2),
-            current_amp=round(max(0, cur), 2),
+            temperature=round(max(20.0, temp), 2),
+            vibration=round(max(0.0, vib), 2),
+            current_amp=round(max(0.0, cur), 2),
             load_pct=round(load, 2),
             operating_hours=round(start_hours + h, 1),
         )
@@ -81,8 +84,7 @@ def run_simulation(payload: SimulationRequest, db: Session = Depends(get_db), us
     db.add(asset)
     db.commit()
 
-    # Re-run full pipeline to get the "after" state
-    after = run_full_analysis(db, asset)
+    after = run_full_analysis(db, asset, persist=True)
 
     return {
         "scenario": payload.scenario,

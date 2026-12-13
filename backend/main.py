@@ -9,12 +9,17 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 import os
+import sys
 import logging
+
+_BACKEND_DIR = os.path.dirname(os.path.abspath(__file__))
+if _BACKEND_DIR not in sys.path:
+    sys.path.insert(0, _BACKEND_DIR)
 
 from database import Base, engine
 import models  # noqa: F401  (ensures models are registered on Base before create_all)
 
-from routers import auth, dashboard, assets, data, predictions, intervention, maintenance, alerts, analytics, simulation
+from routers import auth, dashboard, assets, data, predictions, intervention, maintenance, alerts, analytics, simulation, settings
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("last_safe_moment")
@@ -33,6 +38,15 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.middleware("http")
+async def disable_static_cache(request: Request, call_next):
+    response = await call_next(request)
+    if not request.url.path.startswith("/api/"):
+        response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
+        response.headers["Pragma"] = "no-cache"
+    return response
 
 
 @app.on_event("startup")
@@ -61,6 +75,7 @@ app.include_router(maintenance.router)
 app.include_router(alerts.router)
 app.include_router(analytics.router)
 app.include_router(simulation.router)
+app.include_router(settings.router)
 
 
 @app.get("/api/health")

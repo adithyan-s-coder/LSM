@@ -3,11 +3,16 @@ let MAINT_ASSETS = [];
 async function initMaintenancePage(){
   const el = document.getElementById("page-content");
   el.innerHTML = loadingHtml("Loading maintenance records...");
+  const params = new URLSearchParams(window.location.search);
+  const preselectMachine = params.get("machine_id");
   try {
     const [records, assets] = await Promise.all([Api.maintenance(), Api.assets()]);
     MAINT_ASSETS = assets;
     el.innerHTML = renderMaintenancePage(records);
     document.getElementById("new-maint-btn").addEventListener("click", () => openMaintForm());
+    if (preselectMachine){
+      openMaintForm(preselectMachine);
+    }
   } catch (err) {
     el.innerHTML = emptyHtml("Couldn't load maintenance", err.message);
   }
@@ -23,6 +28,7 @@ function renderMaintenancePage(records){
       <button class="btn btn-primary btn-sm" id="new-maint-btn"><i class="fa-solid fa-plus"></i> Schedule Maintenance</button>
     </div>
     <div id="maint-form-slot"></div>
+    ${records.length === 0 ? emptyHtml("No maintenance records yet", "Click Schedule Maintenance to plan an intervention.") : ""}
     ${Object.entries(groups).map(([status, rows]) => rows.length ? `
       <div class="card mt-16">
         <div class="card-title">${status} (${rows.length})</div>
@@ -49,7 +55,7 @@ function renderMaintenancePage(records){
   `;
 }
 
-function openMaintForm(){
+function openMaintForm(preselectMachineId = null){
   document.getElementById("maint-form-slot").innerHTML = `
     <div class="card mb-16">
       <div class="card-title">Schedule Maintenance</div>
@@ -57,7 +63,7 @@ function openMaintForm(){
         <div class="form-group">
           <label>Machine</label>
           <select class="form-control" id="mf-machine">
-            ${MAINT_ASSETS.map(a => `<option value="${a.machine_id}">${a.name}</option>`).join("")}
+            ${MAINT_ASSETS.map(a => `<option value="${a.machine_id}" ${a.machine_id === preselectMachineId ? 'selected' : ''}>${a.name}</option>`).join("")}
           </select>
         </div>
         <div class="form-group">

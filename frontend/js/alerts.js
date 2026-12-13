@@ -57,6 +57,7 @@ async function markRead(id){
     const a = ALL_ALERTS.find(x => x.id === id);
     if (a) a.is_read = true;
     filterAlerts();
+    if (typeof refreshBellAlerts === "function") refreshBellAlerts();
   } catch (err) {
     showToast(err.message, "error");
   }

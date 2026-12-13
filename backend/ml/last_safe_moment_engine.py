@@ -1,14 +1,24 @@
 """
 last_safe_moment_engine.py
 
-The central decision-support calculation of the application.
+The central Three-Clock decision-support calculation:
+  safe_point = critical_time * (1 - pull_in[risk]) - maintenance_lead_time
+  pull_in: LOW 0.0, MEDIUM 0.15, HIGH 0.30, CRITICAL 0.45
+  maintenance_lead_time: 4.0h
 
-It does NOT just return the estimated failure/critical time. It works
-backward from that critical time using operational, safety, and cost
-constraints to recommend an EARLIER window in which intervention is both
-safe and economically sensible — and explains why that window was chosen.
+Outputs an estimated intervention window EARLIER than the critical time
+(enforcing window_start < window_end <= critical_time whenever critical_time > 0)
+and explains why in plain language.
 """
 from typing import Dict, List, Optional
+
+PULL_IN_BY_RISK = {
+    "LOW": 0.0,
+    "MEDIUM": 0.15,
+    "HIGH": 0.30,
+    "CRITICAL": 0.45,
+}
+MAINTENANCE_LEAD_TIME_HOURS = 4.0
 
 
 def calculate_last_safe_moment(
@@ -17,25 +27,9 @@ def calculate_last_safe_moment(
     range_high_hours: Optional[float],
     confidence: float,
     risk_level: str,
-    maintenance_duration_hours: float = 4.0,
-    safety_margin_fraction: float = 0.35,
+    maintenance_lead_time: float = MAINTENANCE_LEAD_TIME_HOURS,
     reasons: Optional[List[str]] = None,
 ) -> Dict:
-    """
-    critical_time_hours: point estimate of hours until critical condition
-    range_low_hours / range_high_hours: uncertainty band around that estimate
-    confidence: 0-100
-    risk_level: LOW / MEDIUM / HIGH / CRITICAL
-    maintenance_duration_hours: how long the intervention itself will take
-    safety_margin_fraction: fraction of the remaining time held back as a
-        safety buffer, so we don't recommend acting right at the edge of
-        the critical estimate
-
-    The recommended window is deliberately EARLIER than the raw critical-time
-    estimate: we subtract (a) the time the maintenance itself will consume,
-    and (b) a safety margin that widens with uncertainty and risk, so the
-    team still has slack if deterioration accelerates.
-    """
     reasons = list(reasons or [])
 
     if critical_time_hours is None:
@@ -46,40 +40,65 @@ def calculate_last_safe_moment(
             "confidence": confidence,
             "risk": risk_level,
             "reason": reasons + ["No near-term critical condition projected from current trend."],
-            "recommendation_summary": "No intervention window required at this time; continue monitoring.",
+            "recommendation_summary": "No near-term intervention window required; continue monitoring.",
         }
 
-    # Widen the safety margin for higher risk / lower confidence, since we
-    # trust the estimate less and want more buffer.
-    risk_margin_boost = {"LOW": 0.0, "MEDIUM": 0.05, "HIGH": 0.12, "CRITICAL": 0.20}.get(risk_level, 0.05)
-    confidence_penalty = max(0.0, (85 - confidence) / 100.0) * 0.3
-    effective_margin = min(0.6, safety_margin_fraction + risk_margin_boost + confidence_penalty)
+    ct = max(0.0, float(critical_time_hours))
+    pull_in = PULL_IN_BY_RISK.get(risk_level, 0.15)
 
-    safe_low = (range_low_hours if range_low_hours is not None else critical_time_hours) * (1 - effective_margin)
-    safe_high = (range_high_hours if range_high_hours is not None else critical_time_hours) * (1 - effective_margin)
+    if ct == 0.0:
+        reasons.append(
+            "Estimated critical condition is already reached (0h); immediate intervention is recommended."
+        )
+        return {
+            "estimated_critical_time": 0.0,
+            "intervention_start": 0.0,
+            "intervention_end": 0.0,
+            "confidence": confidence,
+            "risk": risk_level,
+            "reason": reasons,
+            "recommendation_summary": "Estimated last safe intervention window: immediate action (0.0h).",
+        }
 
-    # Ensure maintenance itself fits comfortably before the critical point.
-    intervention_end = max(0.0, safe_high - maintenance_duration_hours)
-    intervention_start = max(0.0, safe_low - maintenance_duration_hours)
+    safe_point = max(0.0, ct * (1.0 - pull_in) - maintenance_lead_time)
 
-    if intervention_start > intervention_end:
-        intervention_start, intervention_end = intervention_end, intervention_start
+    low_base = float(range_low_hours) if range_low_hours is not None else ct * 0.85
+    high_base = float(range_high_hours) if range_high_hours is not None else ct * 1.15
+
+    raw_start = max(0.0, low_base * (1.0 - pull_in) - maintenance_lead_time)
+    raw_end = max(0.0, high_base * (1.0 - pull_in) - maintenance_lead_time)
+
+    if raw_start > raw_end:
+        raw_start, raw_end = raw_end, raw_start
+
+    # Enforce consistency invariant: 0 <= window_start < window_end <= critical_time
+    intervention_end = min(ct, raw_end)
+    intervention_start = min(raw_start, intervention_end)
+
+    if intervention_end <= intervention_start:
+        # Ensure a positive window width bounded by critical_time
+        span = min(ct * 0.25, max(0.5, safe_point * 0.2))
+        intervention_end = min(ct, max(intervention_start + 0.1, safe_point + span))
+        intervention_start = max(0.0, min(intervention_start, intervention_end - 0.1))
+
+    intervention_start = round(intervention_start, 1)
+    intervention_end = round(intervention_end, 1)
 
     reasons.append(
-        f"Intervention window is set earlier than the {round(critical_time_hours,1)}h critical estimate "
-        f"to allow for a {round(effective_margin*100)}% safety margin plus "
-        f"{maintenance_duration_hours}h of maintenance time."
+        f"Estimated intervention window ({intervention_start}–{intervention_end}h) is pulled "
+        f"{round(pull_in * 100)}% earlier than the {round(ct, 1)}h critical estimate "
+        f"minus {maintenance_lead_time:.0f}h maintenance lead time."
     )
 
     return {
-        "estimated_critical_time": round(critical_time_hours, 1),
-        "intervention_start": round(intervention_start, 1),
-        "intervention_end": round(intervention_end, 1),
+        "estimated_critical_time": round(ct, 1),
+        "intervention_start": intervention_start,
+        "intervention_end": intervention_end,
         "confidence": confidence,
         "risk": risk_level,
         "reason": reasons,
         "recommendation_summary": (
             f"Estimated last safe intervention window: "
-            f"{round(intervention_start,1)}\u2013{round(intervention_end,1)} hours from now."
+            f"{intervention_start}–{intervention_end} hours from now."
         ),
     }

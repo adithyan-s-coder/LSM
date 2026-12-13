@@ -1,6 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
-from typing import List
 
 from database import get_db
 import models
@@ -11,6 +10,15 @@ from analysis_pipeline import run_full_analysis
 router = APIRouter(prefix="/api/assets", tags=["assets"])
 
 
+def _resolve_asset(db: Session, machine_id_or_id: str) -> models.Asset:
+    asset = db.query(models.Asset).filter(models.Asset.machine_id == machine_id_or_id).first()
+    if not asset and machine_id_or_id.isdigit():
+        asset = db.get(models.Asset, int(machine_id_or_id))
+    if not asset:
+        raise HTTPException(status_code=404, detail="Asset not found")
+    return asset
+
+
 @router.get("")
 def list_assets(db: Session = Depends(get_db), user=Depends(get_current_user)):
     assets = db.query(models.Asset).all()
@@ -19,13 +27,13 @@ def list_assets(db: Session = Depends(get_db), user=Depends(get_current_user)):
         latest_pred = (
             db.query(models.Prediction)
             .filter(models.Prediction.asset_id == a.id)
-            .order_by(models.Prediction.created_at.desc())
+            .order_by(models.Prediction.created_at.desc(), models.Prediction.id.desc())
             .first()
         )
         latest_iw = (
             db.query(models.InterventionWindow)
             .filter(models.InterventionWindow.asset_id == a.id)
-            .order_by(models.InterventionWindow.created_at.desc())
+            .order_by(models.InterventionWindow.created_at.desc(), models.InterventionWindow.id.desc())
             .first()
         )
         result.append({
@@ -49,7 +57,7 @@ def create_asset(payload: AssetCreate, db: Session = Depends(get_db), user=Depen
     existing = db.query(models.Asset).filter(models.Asset.machine_id == payload.machine_id).first()
     if existing:
         raise HTTPException(status_code=400, detail="Machine ID already exists")
-    asset = models.Asset(**payload.dict())
+    asset = models.Asset(**payload.model_dump())
     db.add(asset)
     db.commit()
     db.refresh(asset)
@@ -61,9 +69,7 @@ def create_asset(payload: AssetCreate, db: Session = Depends(get_db), user=Depen
 
 @router.get("/{machine_id}")
 def get_asset(machine_id: str, db: Session = Depends(get_db), user=Depends(get_current_user)):
-    asset = db.query(models.Asset).filter(models.Asset.machine_id == machine_id).first()
-    if not asset:
-        raise HTTPException(status_code=404, detail="Asset not found")
+    asset = _resolve_asset(db, machine_id)
     return {
         "id": asset.id,
         "machine_id": asset.machine_id,
@@ -78,9 +84,7 @@ def get_asset(machine_id: str, db: Session = Depends(get_db), user=Depends(get_c
 
 @router.get("/{machine_id}/readings")
 def get_readings(machine_id: str, limit: int = 200, db: Session = Depends(get_db), user=Depends(get_current_user)):
-    asset = db.query(models.Asset).filter(models.Asset.machine_id == machine_id).first()
-    if not asset:
-        raise HTTPException(status_code=404, detail="Asset not found")
+    asset = _resolve_asset(db, machine_id)
     readings = (
         db.query(models.SensorReading)
         .filter(models.SensorReading.asset_id == asset.id)
@@ -104,11 +108,14 @@ def get_readings(machine_id: str, limit: int = 200, db: Session = Depends(get_db
 
 @router.get("/{machine_id}/analysis")
 def get_asset_analysis(machine_id: str, db: Session = Depends(get_db), user=Depends(get_current_user)):
-    asset = db.query(models.Asset).filter(models.Asset.machine_id == machine_id).first()
-    if not asset:
-        raise HTTPException(status_code=404, detail="Asset not found")
-
-    result = run_full_analysis(db, asset)
+    asset = _resolve_asset(db, machine_id)
+    has_pred = (
+        db.query(models.Prediction)
+        .filter(models.Prediction.asset_id == asset.id)
+        .first()
+        is not None
+    )
+    result = run_full_analysis(db, asset, persist=not has_pred)
     if "error" in result:
         raise HTTPException(status_code=422, detail=result["error"])
 

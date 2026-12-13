@@ -1,5 +1,5 @@
 """Pydantic request/response schemas."""
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, ConfigDict, EmailStr
 from typing import Optional, List
 from datetime import datetime, date
 
@@ -10,11 +10,21 @@ class LoginRequest(BaseModel):
     password: str
 
 
+class RegisterRequest(BaseModel):
+    name: str
+    email: EmailStr
+    password: str
+
+
 class LoginResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
     user_name: str
     user_email: str
+
+
+class ForgotPasswordRequest(BaseModel):
+    email: EmailStr
 
 
 # ---------- Assets ----------
@@ -36,8 +46,7 @@ class AssetOut(BaseModel):
     operating_hours: float
     status: str
 
-    class Config:
-        orm_mode = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 # ---------- Sensor Readings ----------
@@ -76,3 +85,24 @@ class MaintenanceUpdate(BaseModel):
     cost: Optional[float] = None
     downtime_hours: Optional[float] = None
     completed_at: Optional[datetime] = None
+
+
+# ---------- Settings ----------
+class ThresholdUpdate(BaseModel):
+    temperature_limit: Optional[float] = None
+    vibration_limit: Optional[float] = None
+    current_limit: Optional[float] = None
+    load_limit: Optional[float] = None
+    critical_health_threshold: Optional[float] = None
+
+
+class CostModelUpdate(BaseModel):
+    hourly_downtime_cost: Optional[float] = None
+    emergency_repair_cost: Optional[float] = None
+    production_loss_per_incident: Optional[float] = None
+    routine_maintenance_cost: Optional[float] = None
+    delayed_maintenance_cost: Optional[float] = None
+
+
+class UserProfileUpdate(BaseModel):
+    name: str

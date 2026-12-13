@@ -11,7 +11,7 @@ async function initPredictionsPage(){
             <thead><tr><th>Machine</th><th>Health</th><th>Risk</th><th>Critical Time</th><th>Intervention Window</th><th>Confidence</th><th>Updated</th></tr></thead>
             <tbody>
               ${preds.map(p => `
-                <tr class="link-row" onclick="window.location.href='assets.html'">
+                <tr class="link-row" onclick="window.location.href='asset-detail.html?id=${encodeURIComponent(p.machine_id)}'">
                   <td data-label="Machine"><b>${p.name}</b><div style="font-size:11px;color:var(--text-muted)">${p.machine_id}</div></td>
                   <td data-label="Health">${Math.round(p.health_score)}%</td>
                   <td data-label="Risk"><span class="pill pill-${riskClass(p.risk_level)}">${p.risk_level}</span></td>

@@ -32,9 +32,9 @@ function renderRiskChart(dist){
     type: "doughnut",
     data: {
       labels: Object.keys(dist),
-      datasets: [{ data: Object.values(dist), backgroundColor: ["#22c55e","#f59e0b","#ef4444","#7f1d1d"] }]
+      datasets: [{ data: Object.values(dist), backgroundColor: ["#FFFFFF","#8A8D93","#991B1B","#C8102E"], borderColor:"#0B0B0C", borderWidth:2 }]
     },
-    options: { plugins:{ legend:{ position:"bottom", labels:{ color:"#a7b3c8" } } } }
+    options: { plugins:{ legend:{ position:"bottom", labels:{ color:"#FFFFFF" } } } }
   });
 }
 
@@ -43,17 +43,17 @@ function renderHealthBarChart(dist){
     type: "bar",
     data: {
       labels: dist.map(d => d.machine_id),
-      datasets: [{ label: "Health %", data: dist.map(d => d.health_score), backgroundColor: "#3b82f6" }]
+      datasets: [{ label: "Health %", data: dist.map(d => d.health_score), backgroundColor: "#C8102E", borderRadius:6 }]
     },
     options: {
       plugins:{ legend:{ display:false } },
-      scales:{ x:{ ticks:{ color:"#6b7890" }, grid:{ display:false } }, y:{ min:0, max:100, ticks:{ color:"#6b7890" }, grid:{ color:"#1b2537" } } }
+      scales:{ x:{ ticks:{ color:"#FFFFFF" }, grid:{ display:false } }, y:{ min:0, max:100, ticks:{ color:"#FFFFFF" }, grid:{ color:"rgba(138,141,147,0.20)" } } }
     }
   });
 }
 
 function renderHealthOverTime(byMachine){
-  const colors = ["#3b82f6","#22c55e","#f59e0b","#ef4444","#8b5cf6"];
+  const colors = ["#FFFFFF","#8A8D93","#C8102E","#D4D4D8","#FF4D6D"];
   const datasets = Object.entries(byMachine).map(([machineId, points], i) => ({
     label: machineId,
     data: points.map(p => p.health_score),
@@ -68,8 +68,8 @@ function renderHealthOverTime(byMachine){
     type: "line",
     data: { labels: Array.from({length:maxLen}, (_,i)=>`#${i+1}`), datasets },
     options: {
-      plugins:{ legend:{ position:"bottom", labels:{ color:"#a7b3c8" } } },
-      scales:{ x:{ ticks:{ color:"#6b7890" }, grid:{ color:"#1b2537" } }, y:{ ticks:{ color:"#6b7890" }, grid:{ color:"#1b2537" } } }
+      plugins:{ legend:{ position:"bottom", labels:{ color:"#FFFFFF" } } },
+      scales:{ x:{ ticks:{ color:"#FFFFFF" }, grid:{ color:"rgba(138,141,147,0.20)" } }, y:{ ticks:{ color:"#FFFFFF" }, grid:{ color:"rgba(138,141,147,0.20)" } } }
     }
   });
 }

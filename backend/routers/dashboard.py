@@ -1,5 +1,6 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
+from typing import Optional
 
 from database import get_db
 import models
@@ -10,10 +11,14 @@ router = APIRouter(prefix="/api/dashboard", tags=["dashboard"])
 
 
 @router.get("")
-def get_dashboard(db: Session = Depends(get_db), user=Depends(get_current_user)):
+def get_dashboard(
+    machine_id: Optional[str] = None,
+    db: Session = Depends(get_db),
+    user=Depends(get_current_user),
+):
     assets = db.query(models.Asset).all()
     if not assets:
-        return {"summary": {"total_assets": 0}, "priority_asset": None, "assets": []}
+        return {"summary": {"total_assets": 0, "risk_counts": {}}, "priority_asset": None, "assets": []}
 
     asset_summaries = []
     priority_asset = None
@@ -23,19 +28,20 @@ def get_dashboard(db: Session = Depends(get_db), user=Depends(get_current_user))
         latest_pred = (
             db.query(models.Prediction)
             .filter(models.Prediction.asset_id == a.id)
-            .order_by(models.Prediction.created_at.desc())
+            .order_by(models.Prediction.created_at.desc(), models.Prediction.id.desc())
             .first()
         )
         latest_iw = (
             db.query(models.InterventionWindow)
             .filter(models.InterventionWindow.asset_id == a.id)
-            .order_by(models.InterventionWindow.created_at.desc())
+            .order_by(models.InterventionWindow.created_at.desc(), models.InterventionWindow.id.desc())
             .first()
         )
         risk_score = {"LOW": 1, "MEDIUM": 2, "HIGH": 3, "CRITICAL": 4}.get(
             latest_pred.risk_level if latest_pred else "LOW", 0
         )
         summary = {
+            "id": a.id,
             "machine_id": a.machine_id,
             "name": a.name,
             "health_score": latest_pred.health_score if latest_pred else None,
@@ -47,7 +53,11 @@ def get_dashboard(db: Session = Depends(get_db), user=Depends(get_current_user))
             "status": a.status,
         }
         asset_summaries.append(summary)
-        if risk_score > priority_score:
+
+        if machine_id and a.machine_id == machine_id:
+            priority_asset = summary
+            priority_score = 999
+        elif not machine_id and risk_score > priority_score:
             priority_score = risk_score
             priority_asset = summary
 
@@ -59,7 +69,13 @@ def get_dashboard(db: Session = Depends(get_db), user=Depends(get_current_user))
     priority_full = None
     if priority_asset:
         asset_obj = db.query(models.Asset).filter(models.Asset.machine_id == priority_asset["machine_id"]).first()
-        priority_full = run_full_analysis(db, asset_obj)
+        has_pred = (
+            db.query(models.Prediction)
+            .filter(models.Prediction.asset_id == asset_obj.id)
+            .first()
+            is not None
+        )
+        priority_full = run_full_analysis(db, asset_obj, persist=not has_pred)
 
     return {
         "summary": {

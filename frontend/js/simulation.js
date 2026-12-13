@@ -1,4 +1,4 @@
-const SCENARIOS = ["Healthy Machine", "Temporary Anomaly", "Gradual Deterioration", "Rapid Deterioration", "Near Failure"];
+const SCENARIOS = ["Healthy", "Temporary Anomaly", "Gradual Deterioration", "Rapid Deterioration", "Near Failure"];
 
 async function initSimulationPage(){
   const el = document.getElementById("page-content");
@@ -51,8 +51,8 @@ async function runSim(){
     const result = await Api.runSimulation(payload);
     resultsEl.innerHTML = renderSimResults(result);
     const labels = result.generated_readings.map((_, i) => `+${i+1}h`);
-    mkLine("sim-chart-temp", labels, result.generated_readings.map(r=>r.temperature), "#f59e0b");
-    mkLine("sim-chart-vib", labels, result.generated_readings.map(r=>r.vibration), "#ef4444");
+    mkLine("sim-chart-temp", labels, result.generated_readings.map(r=>r.temperature), "#8A8D93");
+    mkLine("sim-chart-vib", labels, result.generated_readings.map(r=>r.vibration), "#C8102E");
   } catch (err) {
     resultsEl.innerHTML = emptyHtml("Simulation failed", err.message);
   } finally {
@@ -88,10 +88,11 @@ function renderSimResults(result){
 function simSnapshot(x){
   if (x.error) return emptyHtml("No data", x.error);
   return `
-    <div class="grid grid-3">
+    <div class="grid grid-4">
       <div><div class="sc-label">Health</div><div class="sc-value" style="font-size:20px">${Math.round(x.health.health_score)}%</div></div>
       <div><div class="sc-label">Risk</div><div class="sc-value" style="font-size:20px"><span class="pill pill-${riskClass(x.risk.risk_level)}">${x.risk.risk_level}</span></div></div>
-      <div><div class="sc-label">Intervention</div><div class="sc-value" style="font-size:16px">${x.last_safe_moment.intervention_start != null ? fmtHours(x.last_safe_moment.intervention_start)+' – '+fmtHours(x.last_safe_moment.intervention_end) : 'None'}</div></div>
+      <div><div class="sc-label">Est. Critical</div><div class="sc-value" style="font-size:18px">${fmtHours(x.critical_time.estimated_critical_time_hours)}</div></div>
+      <div><div class="sc-label">Est. Window</div><div class="sc-value" style="font-size:15px">${x.last_safe_moment.intervention_start != null ? fmtHours(x.last_safe_moment.intervention_start)+' – '+fmtHours(x.last_safe_moment.intervention_end) : 'None'}</div></div>
     </div>
   `;
 }

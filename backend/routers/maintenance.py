@@ -14,7 +14,7 @@ def list_maintenance(db: Session = Depends(get_db), user=Depends(get_current_use
     records = db.query(models.MaintenanceRecord).order_by(models.MaintenanceRecord.created_at.desc()).all()
     out = []
     for r in records:
-        asset = db.query(models.Asset).get(r.asset_id)
+        asset = db.get(models.Asset, r.asset_id)
         out.append({
             "id": r.id,
             "machine_id": asset.machine_id if asset else None,
@@ -50,12 +50,13 @@ def create_maintenance(payload: MaintenanceCreate, db: Session = Depends(get_db)
     return {"id": record.id, "status": "created"}
 
 
+@router.patch("/{record_id}")
 @router.put("/{record_id}")
 def update_maintenance(record_id: int, payload: MaintenanceUpdate, db: Session = Depends(get_db), user=Depends(get_current_user)):
-    record = db.query(models.MaintenanceRecord).get(record_id)
+    record = db.get(models.MaintenanceRecord, record_id)
     if not record:
         raise HTTPException(status_code=404, detail="Maintenance record not found")
-    for field, value in payload.dict(exclude_unset=True).items():
+    for field, value in payload.model_dump(exclude_unset=True).items():
         setattr(record, field, value)
     db.add(record)
     db.commit()
