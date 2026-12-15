@@ -77,9 +77,9 @@ function renderDashboard(data, p){
       </div>
     </div>
 
-    <!-- HERO: LAST SAFE MOMENT -->
+    <!-- HERO: VIGILANT AI -->
     <div class="hero risk-${riskClass(risk).toLowerCase()}">
-      <div class="hero-tag"><i class="fa-solid fa-triangle-exclamation"></i> LAST SAFE MOMENT</div>
+      <div class="hero-tag"><i class="fa-solid fa-triangle-exclamation"></i> VIGILANT AI</div>
       <div class="hero-machine">${p.machine_name} (${p.machine_id}) · Safety Clock: <b>${safetyState}</b></div>
       <div class="hero-window">${windowLabel}</div>
       <div class="hero-window-label">Estimated intervention window (all figures are estimates, not guarantees)</div>

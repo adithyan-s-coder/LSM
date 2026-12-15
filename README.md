@@ -1,4 +1,4 @@
-# Last-Safe-Moment Engine
+# VIGILANT AI Engine
 
 **Don't just predict failure. Find the last safe moment to act.**
 
@@ -21,7 +21,7 @@ Traditional monitoring only tells an engineer *"something is wrong."* Standard p
 - Acting too late risks sudden failure, emergency repair premiums, and costly production loss.
 
 ### The Solution: Three-Clock Model
-The **Last-Safe-Moment Engine** combines three clocks for every monitored asset:
+The **VIGILANT AI Engine** combines three clocks for every monitored asset:
 1. **Failure Clock:** Projects health deterioration toward the asset's critical health threshold (`critical_health_threshold`) with an $R^2$-adjusted uncertainty range.
 2. **Cost Clock:** Compares **Act Now** vs. **Wait** vs. **Unplanned Failure** using per-asset assumptions from the `cost_models` table.
 3. **Safety / Operation Clock:** Maps current condition and urgency into operational states (`Safe` → `Restricted` → `Unsafe` → `Shutdown`) and concrete actions (`Continue monitoring`, `Inspect`, `Schedule maintenance`, `Reduce load`, `Restrict operation`, `Immediate shutdown`).
@@ -60,7 +60,7 @@ The **Last-Safe-Moment Engine** combines three clocks for every monitored asset:
 ┌──────────────────────────────────────────────────────────────────────────┐
 │ 4. PERSISTENCE, DASHBOARD & BACKGROUND ALERTS                            │
 │    • Persists Prediction, InterventionWindow, SensorReading flags, Alert │
-│    • Dashboard (dashboard.html): Hero Last-Safe-Moment card, Timeline,   │
+│    • Dashboard (dashboard.html): Hero VIGILANT AI card, Timeline,        │
 │      Health ring, 4 Sensor cards, 4 Chart.js charts, Cost comparison     │
 │    • CRITICAL Alerts:                                                    │
 │      - In-app Alerts feed & Notification Bell popover                    │
@@ -88,7 +88,7 @@ The **Last-Safe-Moment Engine** combines three clocks for every monitored asset:
 ## 4. Key Features
 
 - **Single-Account Access & Strong Password Policy:** `POST /api/auth/register` enforces a single registered account at a time (`409` if occupied, freed via **Settings → Delete Account**), passwords of at least **8 characters with 1 symbol**, `pbkdf2_sha256` hashing, JWT session tokens, show/hide password toggle, and password-reset request logging (`POST /api/auth/forgot-password`).
-- **Live Executive Dashboard:** Hero `LAST SAFE MOMENT` card, color-coded 5-stage Machine Timeline (`NORMAL` → `WARNING` → `INTERVENTION WINDOW` → `CRITICAL` → `FAILURE`), focus-machine selector, health ring, 4 sensor cards with normal ranges and status pills, 4 Chart.js trend charts, `What Happens If I Wait?` cost comparison, and plain-language reasons.
+- **Live Executive Dashboard:** Hero `VIGILANT AI` card, color-coded 5-stage Machine Timeline (`NORMAL` → `WARNING` → `INTERVENTION WINDOW` → `CRITICAL` → `FAILURE`), focus-machine selector, health ring, 4 sensor cards with normal ranges and status pills, 4 Chart.js trend charts, `What Happens If I Wait?` cost comparison, and plain-language reasons.
 - **Asset Management & Detail Drilldown:** Register new machines (`+ Add Asset`), search/filter by risk and condition, inspect per-asset sensor trends, failure history, maintenance history, and jump straight to scheduling maintenance.
 - **Validated CSV Upload:** Validates `.csv` extension, UTF-8 encoding, required columns (`timestamp, machine_id, temperature, vibration, current, load, operating_hours`), finite numeric bounds, and timestamps, then automatically re-runs the ML pipeline for updated machines.
 - **Real Simulation Engine:** Generates synthetic sensor readings with drift and noise for 5 scenarios (`Healthy`, `Temporary Anomaly`, `Gradual Deterioration`, `Rapid Deterioration`, `Near Failure`), stores them in the database, re-runs the full pipeline, and compares Before vs. After health, risk, critical time, and intervention window.
@@ -240,7 +240,7 @@ Every engine is intentionally transparent and statistical — **no black-box cla
 - **Health score (`health_score.py`):** Per-channel score (`100` at baseline → `30` at configured limit → `0` beyond limit) weighted `0.25` temperature, `0.35` vibration, `0.20` current, `0.10` load, minus capped anomaly (`<=10`) and trend (`<=10`) penalties.
 - **Deterioration & RUL (`deterioration_analysis.py`, `rul_estimator.py`):** OLS slope per hour with $R^2$ trend confidence; critical-time range widens as $R^2$ drops.
 - **Risk (`risk_engine.py`):** `0–100` score (`>=65` CRITICAL, `>=40` HIGH, `>=18` MEDIUM) combining health deficit, anomaly rate, **average** anomaly score (never max), deterioration rate, and urgency.
-- **Last-Safe-Moment (`last_safe_moment_engine.py`):** Pulls the window earlier via `safe_point = critical_time * (1 - pull_in[risk]) - 4.0h` (`LOW: 0`, `MEDIUM: 0.15`, `HIGH: 0.30`, `CRITICAL: 0.45`), enforcing `0 <= window_start < window_end <= critical_time`.
+- **VIGILANT AI (`last_safe_moment_engine.py`):** Pulls the window earlier via `safe_point = critical_time * (1 - pull_in[risk]) - 4.0h` (`LOW: 0`, `MEDIUM: 0.15`, `HIGH: 0.30`, `CRITICAL: 0.45`), enforcing `0 <= window_start < window_end <= critical_time`.
 
 ---
 

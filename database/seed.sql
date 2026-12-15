@@ -1,4 +1,4 @@
--- Last-Safe-Moment Engine — Demo Seed SQL (MySQL)
+-- VIGILANT AI Engine — Demo Seed SQL (MySQL)
 -- Demo login ONLY (not for production): admin@example.com / admin123
 -- Password hash uses pbkdf2_sha256.
 -- Note: Run `python backend/seed.py` after schema creation to generate full

@@ -1,5 +1,5 @@
 """
-main.py — Last-Safe-Moment Engine API entrypoint.
+main.py — VIGILANT AI Engine API entrypoint.
 
 Run with (from inside backend/):
     uvicorn main:app --reload
@@ -22,10 +22,10 @@ import models  # noqa: F401  (ensures models are registered on Base before creat
 from routers import auth, dashboard, assets, data, predictions, intervention, maintenance, alerts, analytics, simulation, settings
 
 logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger("last_safe_moment")
+logger = logging.getLogger("vigilant_ai")
 
 app = FastAPI(
-    title="Last-Safe-Moment Engine API",
+    title="VIGILANT AI Engine API",
     description="Predictive-maintenance decision-support API. "
                  "Don't just predict failure. Find the last safe moment to act.",
     version="1.0.0",
@@ -80,7 +80,7 @@ app.include_router(settings.router)
 
 @app.get("/api/health")
 def health_check():
-    return {"status": "ok", "service": "last-safe-moment-engine"}
+    return {"status": "ok", "service": "vigilant-ai-engine"}
 
 
 # Serve the plain HTML/CSS/JS frontend directly from FastAPI so the whole

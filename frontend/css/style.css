@@ -1,5 +1,5 @@
 /* ============================================================
-   Last-Safe-Moment Engine — Jet Black (#0B0B0C), Smoke Grey (#8A8D93)
+   VIGILANT AI Engine — Jet Black (#0B0B0C), Smoke Grey (#8A8D93)
    & Cherry Red (#C8102E) Theme with White (#FFFFFF) Typography
    ============================================================ */
 :root{
@@ -51,8 +51,10 @@ input,select,textarea{font-family:inherit}
   display:flex; flex-direction:column; position:fixed; top:0; bottom:0; left:0; z-index:40;
 }
 .brand{padding:20px 18px; border-bottom:1px solid var(--border)}
-.brand .brand-title{font-weight:800; font-size:15px; letter-spacing:.2px; color:#FFFFFF}
-.brand .brand-title span{color:var(--smoke)}
+.brand .brand-title{display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-weight:800; font-size:15px; letter-spacing:.2px; color:#FFFFFF}
+.brand .brand-title .brand-primary{color:#FFFFFF}
+.brand .brand-title .brand-engine{font-size:10px; letter-spacing:0.16em; padding:3px 8px; gap:5px; color:#FFFFFF}
+.brand .brand-title .brand-engine .engine-dot{width:5px; height:5px}
 .brand .brand-sub{font-size:11px; color:var(--smoke); margin-top:4px}
 .nav{flex:1; padding:14px 10px; overflow-y:auto}
 .nav a{
@@ -163,7 +165,7 @@ input,select,textarea{font-family:inherit}
 .grid-3{grid-template-columns:repeat(3,1fr)}
 .grid-4{grid-template-columns:repeat(4,1fr)}
 
-/* ---------- Hero / Last Safe Moment (Subtle Transparency Animation) ---------- */
+/* ---------- Hero / VIGILANT AI (Subtle Transparency Animation) ---------- */
 @keyframes heroTransparency{
   0%, 100%{opacity:.25}
   50%{opacity:.65}

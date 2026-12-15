@@ -4,7 +4,7 @@ analysis_pipeline.py
 Wires together the full Three-Clock pipeline:
 
 Machine Data -> Anomaly Detection -> Deterioration Analysis -> Health Score
--> Critical-Time / RUL Estimation -> Risk Engine -> Last-Safe-Moment Engine
+-> Critical-Time / RUL Estimation -> Risk Engine -> VIGILANT AI Engine
 -> Cost & Recommendation -> stored Prediction / InterventionWindow / Alert
 """
 from typing import List, Dict

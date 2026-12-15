@@ -5,7 +5,7 @@ async function initInterventionPage(){
     const windows = await Api.interventionWindows();
     if (!windows.length){ el.innerHTML = emptyHtml("No intervention windows found", "All monitored machines are currently within acceptable operating conditions."); return; }
     el.innerHTML = `
-      <div class="section-title">Last-Safe-Moment Analysis</div>
+      <div class="section-title">VIGILANT AI Analysis</div>
       <div class="section-sub">Machines sorted by urgency — soonest intervention window first.</div>
       <div class="grid grid-2">
         ${windows.map(w => renderWindowCard(w)).join("")}

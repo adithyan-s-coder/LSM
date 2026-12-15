@@ -1,4 +1,4 @@
--- Last-Safe-Moment Engine — MySQL Schema
+-- VIGILANT AI Engine — MySQL Schema
 CREATE DATABASE IF NOT EXISTS last_safe_moment CHARACTER SET utf8mb4;
 USE last_safe_moment;
 

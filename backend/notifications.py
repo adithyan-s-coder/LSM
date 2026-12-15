@@ -8,7 +8,7 @@ import logging
 import smtplib
 from email.message import EmailMessage
 
-logger = logging.getLogger("last_safe_moment.notifications")
+logger = logging.getLogger("vigilant_ai.notifications")
 
 
 def send_critical_email_alert(
@@ -36,7 +36,7 @@ def send_critical_email_alert(
     smtp_port = int(os.getenv("SMTP_PORT", "587"))
     smtp_user = os.getenv("SMTP_USER", "").strip()
     smtp_pass = os.getenv("SMTP_PASSWORD", "").strip()
-    smtp_from = os.getenv("SMTP_FROM", smtp_user or "alerts@last-safe-moment.local").strip()
+    smtp_from = os.getenv("SMTP_FROM", smtp_user or "alerts@vigilant-ai.local").strip()
     use_tls = os.getenv("SMTP_USE_TLS", "true").lower() in ("1", "true", "yes")
 
     msg = EmailMessage()
@@ -45,7 +45,7 @@ def send_critical_email_alert(
     msg["To"] = recipient_email
     msg.set_content(
         f"Hello {recipient_name or 'Operator'},\n\n"
-        f"A monitored machine has entered the CRITICAL stage in Last-Safe-Moment Engine:\n\n"
+        f"A monitored machine has entered the CRITICAL stage in VIGILANT AI Engine:\n\n"
         f"  Machine:          {machine_name} ({machine_id})\n"
         f"  Estimated Health: {round(health_score, 1)}%\n"
         f"  Window Estimate:  {window_summary}\n"

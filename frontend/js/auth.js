@@ -211,7 +211,10 @@ function renderShell(activeHref, pageTitle){
   document.getElementById("app-shell").innerHTML = `
     <aside class="sidebar" id="sidebar">
       <div class="brand">
-        <div class="brand-title">Last-Safe-<span>Moment</span></div>
+        <div class="brand-title">
+          <span class="brand-primary">VIGILANT AI</span>
+          <span class="logo-accent brand-engine"><span class="engine-dot" aria-hidden="true"></span>Engine</span>
+        </div>
         <div class="brand-sub">Predictive Maintenance Decision Support</div>
       </div>
       <nav class="nav">

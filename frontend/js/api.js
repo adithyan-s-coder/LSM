@@ -32,9 +32,11 @@ async function apiRequest(path, { method = "GET", body = null, isForm = false } 
     throw new Error("Network error — could not reach the server. Please check your connection.");
   }
 
-  if (resp.status === 401) {
+  if (resp.status === 401 && path !== "/auth/login") {
     clearSession();
-    window.location.href = "login.html";
+    if (!window.location.pathname.endsWith("login.html")) {
+      window.location.href = "login.html";
+    }
     throw new Error("Session expired. Please log in again.");
   }
 
